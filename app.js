@@ -122,6 +122,7 @@
     partyRoundMeta: document.getElementById('party-round-meta'),
     btnPartyHide: document.getElementById('btn-party-hide'),
     btnPartyGyro: document.getElementById('btn-party-gyro'),
+    gyroBtnText: document.getElementById('gyro-btn-text'),
     btnPartyCanvasToggle: document.getElementById('btn-party-canvas-toggle'),
     drawPadWrap: document.getElementById('draw-pad-wrap'),
     drawCanvas: document.getElementById('draw-canvas'),
@@ -534,6 +535,7 @@
     el.btnPartyCanvasToggle.hidden = gameId !== 'dibujo';
     el.btnPartyGyro.hidden = gameId !== 'frente';
     el.btnPartyGyro.classList.toggle('gyro-on', state.gyroOn && gameId === 'frente');
+    if (el.gyroBtnText) el.gyroBtnText.textContent = state.gyroOn ? 'Sensores ON' : 'Sensores';
     el.drawPadWrap.hidden = true;
 
     el.partyCats.innerHTML = Object.entries(g.categories).map(([key, label]) => `
@@ -576,8 +578,8 @@
         : state.partyGame === 'mimica'
           ? '¡Sin hablar! Solo gestos y mímica.'
           : (state.gyroOn
-              ? 'Incliná ↓ para ¡Acerté! · Incliná ↑ para Pasar.'
-              : 'Tocá el ícono de giroscopio o usá los botones.');
+              ? 'Sensores activos: incliná ↓ ¡Acerté! · incliná ↑ Pasar.'
+              : 'Tocá “Sensores” o “Empezar ronda” para activar la inclinación.');
     el.partyRoundMeta.textContent = `${state.partyIndex + 1} / ${state.partyDeck.length} · Equipo ${state.activeTeam === 0 ? 'A' : 'B'}`;
     el.btnPartyHitLabel.textContent = '¡Acerté! +1';
   }
@@ -590,6 +592,9 @@
 
   function nextPartyItem(scored) {
     if (!state.partyStarted) {
+      if (state.partyGame === 'frente' && !state.gyroOn) {
+        enableGyro(true);
+      }
       state.partyStarted = true;
       state.partySeconds = state.partyDuration;
       renderPartyCard();
@@ -600,9 +605,10 @@
     if (scored) {
       state.partyScores[state.activeTeam] += 1;
       renderPartyScores();
-      playTone(740, 0.08);
+      playTone(820, 0.09);
+      setTimeout(() => playTone(1040, 0.1), 85);
     } else {
-      playTone(360, 0.06);
+      playTone(320, 0.11, 'triangle');
     }
     state.partyHidden = false;
     state.partyIndex += 1;
@@ -614,53 +620,96 @@
     if (state.drawOpen) clearCanvas();
   }
 
-  // Gyroscope tilt control for "En la frente" (iOS 13+ compatible)
-  function handleOrientation(e) {
+  // Gravity-based tilt detection (DeviceMotionEvent) — works in LANDSCAPE & PORTRAIT on iPhone/Android!
+  // With phone vertical on forehead (back against forehead, screen facing out):
+  //   gravity.z ≈ 0   (neutral upright)
+  //   Tilt DOWN (screen looks at floor): gravity.z < -5.8  -> ¡Acerté! +1
+  //   Tilt UP   (screen looks at ceiling): gravity.z > +5.8 -> Pasar
+  // iOS Safari reports inverted accelerationIncludingGravity relative to W3C spec.
+  let smoothZ = 0;
+  let gyroReadyAt = 0;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  function handleMotion(e) {
     if (state.view !== 'party' || state.partyGame !== 'frente' || !state.gyroOn || !state.partyStarted || !state.partyRunning) return;
-    const beta = typeof e.beta === 'number' ? e.beta : null;
-    if (beta === null) return;
-    // Upright on forehead is around beta ~ 70-100 deg.
-    // Tilt down (face floor) => beta > 125 or < 35 depending on orientation;
-    // Using gamma for landscape or beta for portrait forehead hold:
+    const acc = e.accelerationIncludingGravity;
+    if (!acc || typeof acc.z !== 'number') return;
+
+    // Normalize sign: on Android gravity.z < 0 when screen faces down; on iOS flip sign so screen-down is ALWAYS negative.
+    const zRaw = isIOS ? -acc.z : acc.z;
+    smoothZ = smoothZ * 0.72 + zRaw * 0.28;
+
+    const now = Date.now();
+    if (now < gyroReadyAt) return;
+
+    // Require returning near vertical (neutral) before triggering next card
     if (state.gyroLock) {
-      if (beta >= 65 && beta <= 110) state.gyroLock = false;
+      if (Math.abs(smoothZ) < 3.0) {
+        state.gyroLock = false;
+      }
       return;
     }
-    if (beta > 125) {
+
+    if (smoothZ < -5.8) {
       state.gyroLock = true;
+      gyroReadyAt = now + 700;
       nextPartyItem(true);
-    } else if (beta < 40) {
+    } else if (smoothZ > 5.8) {
       state.gyroLock = true;
+      gyroReadyAt = now + 700;
       nextPartyItem(false);
+    }
+  }
+
+  async function enableGyro(silent = false) {
+    try {
+      // Request iOS 13+ permission for DeviceMotionEvent directly inside user tap
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        const res = await DeviceMotionEvent.requestPermission();
+        if (res !== 'granted') {
+          if (!silent) showToast('Permiso denegado. En iPhone probá abrirlo en Safari.');
+          return;
+        }
+      } else if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res !== 'granted') {
+          if (!silent) showToast('Permiso denegado. En iPhone probá abrirlo en Safari.');
+          return;
+        }
+      }
+
+      if (typeof DeviceMotionEvent === 'undefined') {
+        if (!silent) showToast('Este navegador no expone sensores de movimiento.');
+        return;
+      }
+
+      smoothZ = 0;
+      state.gyroOn = true;
+      state.gyroLock = false;
+      gyroReadyAt = Date.now() + 900; // Wait 0.9s to place phone on forehead
+      window.removeEventListener('devicemotion', handleMotion);
+      window.addEventListener('devicemotion', handleMotion);
+      el.btnPartyGyro.classList.add('gyro-on');
+      if (el.gyroBtnText) el.gyroBtnText.textContent = 'Sensores ON';
+      renderPartyCard();
+      showToast('Sensores ON: ↓ Acierto · ↑ Pasar');
+    } catch {
+      if (!silent) showToast('Abrilo en Safari para habilitar los sensores en iPhone.');
     }
   }
 
   async function toggleGyro() {
     if (state.gyroOn) {
       state.gyroOn = false;
-      window.removeEventListener('deviceorientation', handleOrientation);
+      window.removeEventListener('devicemotion', handleMotion);
       el.btnPartyGyro.classList.remove('gyro-on');
+      if (el.gyroBtnText) el.gyroBtnText.textContent = 'Sensores';
       renderPartyCard();
-      showToast('Giroscopio desactivado');
+      showToast('Sensores desactivados');
       return;
     }
-    try {
-      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-        const res = await DeviceOrientationEvent.requestPermission();
-        if (res !== 'granted') {
-          showToast('Permiso de sensor denegado. Usá los botones.');
-          return;
-        }
-      }
-      state.gyroOn = true;
-      state.gyroLock = false;
-      window.addEventListener('deviceorientation', handleOrientation);
-      el.btnPartyGyro.classList.add('gyro-on');
-      renderPartyCard();
-      showToast('Giroscopio activo: incliná ↓ acierto / ↑ pasar');
-    } catch {
-      showToast('Tu navegador no permite giroscopio. Usá los botones.');
-    }
+    await enableGyro(false);
   }
 
   // Drawing Canvas (optional for Pictionary)

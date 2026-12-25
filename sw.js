@@ -1,4 +1,4 @@
-const CACHE_NAME = 'merakia-cartas-v4';
+const CACHE_NAME = 'merakia-cartas-v5';
 const ASSETS = [
   './',
   './index.html',
