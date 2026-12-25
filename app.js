@@ -638,26 +638,26 @@
 
     // Normalize sign: on Android gravity.z < 0 when screen faces down; on iOS flip sign so screen-down is ALWAYS negative.
     const zRaw = isIOS ? -acc.z : acc.z;
-    smoothZ = smoothZ * 0.72 + zRaw * 0.28;
+    smoothZ = smoothZ * 0.65 + zRaw * 0.35;
 
     const now = Date.now();
     if (now < gyroReadyAt) return;
 
     // Require returning near vertical (neutral) before triggering next card
     if (state.gyroLock) {
-      if (Math.abs(smoothZ) < 3.0) {
+      if (Math.abs(smoothZ) < 2.2) {
         state.gyroLock = false;
       }
       return;
     }
 
-    if (smoothZ < -5.8) {
+    if (smoothZ < -4.5) {
       state.gyroLock = true;
-      gyroReadyAt = now + 700;
+      gyroReadyAt = now + 650;
       nextPartyItem(true);
-    } else if (smoothZ > 5.8) {
+    } else if (smoothZ > 4.5) {
       state.gyroLock = true;
-      gyroReadyAt = now + 700;
+      gyroReadyAt = now + 650;
       nextPartyItem(false);
     }
   }
