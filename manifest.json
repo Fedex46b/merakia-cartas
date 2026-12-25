@@ -1,0 +1,19 @@
+{
+  "name": "Merak.IA · ¿Charlamos?",
+  "short_name": "Merak.IA",
+  "description": "Juego de cartas digital para citas, cenas con amigos y compañeros. 3 niveles: Tranqui, Subido de tono y Hot.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1216",
+  "theme_color": "#0d1519",
+  "icons": [
+    {
+      "src": "./assets/logo-merakia-emblem.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

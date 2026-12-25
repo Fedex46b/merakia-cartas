@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <title>Merak.IA · ¿Charlamos?</title>
+  <meta name="description" content="Juego de cartas digital Merak.IA para primeras citas, cenas con amigos y compañeros. 3 escenarios, 3 niveles: Tranqui, Subido de tono y Hot." />
+  <meta name="theme-color" content="#0d1519" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Merak.IA" />
+  <link rel="apple-touch-icon" href="./assets/logo-merakia-emblem.png" />
+  <link rel="icon" type="image/png" href="./assets/logo-merakia-emblem.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-level="tranqui">
+  <!-- Subtle geometric wireframe background inspired by Merak.IA -->
+  <canvas id="bg-mesh" class="bg-mesh" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <button class="brand" id="btn-home" type="button" aria-label="Volver al inicio">
+        <span class="brand-emblem-wrap">
+          <img src="./assets/logo-merakia-emblem.png" alt="Merak.IA" class="brand-emblem" />
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">MERAK.IA</span>
+          <span class="brand-sub">¿Charlamos?</span>
+        </span>
+      </button>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="btn-favorites" type="button" title="Favoritas" aria-label="Ver cartas favoritas">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span class="badge-count" id="fav-count" hidden>0</span>
+        </button>
+        <button class="icon-btn" id="btn-players" type="button" title="Jugadores" aria-label="Configurar turnos y jugadores">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-sound" type="button" title="Sonido" aria-label="Activar o silenciar sonido">
+          <svg id="sound-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="sound-icon-off" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- HOME SCREEN -->
+    <main id="screen-home" class="screen screen-home active">
+      <section class="hero">
+        <div class="hero-pill">
+          <span class="pulse-dot"></span>
+          <span>162 cartas · 3 escenarios · 3 niveles</span>
+        </div>
+        <h1>Encendé la charla en cualquier mesa.</h1>
+        <p class="hero-desc">
+          Elegí el clima de la noche, regulá la intensidad y tocá la carta. Diseñado para jugar directo desde el celular.
+        </p>
+      </section>
+
+      <section class="selector-block">
+        <div class="section-label">1. Elegí el escenario</div>
+        <div class="scenario-grid" id="scenario-grid">
+          <!-- Rendered by app.js -->
+        </div>
+      </section>
+
+      <section class="selector-block">
+        <div class="section-label">2. Elegí la intensidad</div>
+        <div class="level-grid" id="home-level-grid">
+          <!-- Rendered by app.js -->
+        </div>
+      </section>
+
+      <div class="home-cta-wrap">
+        <button class="btn-primary btn-start" id="btn-start" type="button">
+          <span>Empezar partida</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+        <div class="home-secondary-actions">
+          <button class="text-btn" id="btn-custom-open" type="button">+ Agregar carta propia</button>
+          <span class="dot-sep">·</span>
+          <button class="text-btn" id="btn-install-open" type="button">Instalar en iPhone</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- PLAY SCREEN -->
+    <main id="screen-play" class="screen screen-play" hidden>
+      <!-- Scenario & Level quick switcher -->
+      <div class="play-controls">
+        <div class="play-meta-row">
+          <button class="pill-back" id="btn-back-home" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <span id="play-scenario-name">Primera cita</span>
+          </button>
+          <span class="turn-chip" id="turn-chip" hidden>
+            Turno: <strong id="turn-player-name"></strong>
+          </span>
+          <span class="counter-chip" id="card-counter">1 / 18</span>
+        </div>
+
+        <div class="level-switch" id="play-level-switch" role="tablist" aria-label="Nivel de intensidad">
+          <!-- Rendered by app.js -->
+        </div>
+
+        <div class="type-filters" id="type-filters" role="group" aria-label="Filtrar tipo de carta">
+          <button class="filter-chip active" data-filter="all" type="button">Todas</button>
+          <button class="filter-chip" data-filter="pregunta" type="button">Preguntas</button>
+          <button class="filter-chip" data-filter="reto" type="button">Retos</button>
+          <button class="filter-chip" data-filter="dinamica" type="button">Dinámicas</button>
+          <button class="filter-chip" data-filter="sin_filtro" type="button">Sin filtro</button>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Card Stage -->
+      <section class="card-stage" id="card-stage">
+        <div class="card-scene" id="card-scene" tabindex="0" role="button" aria-label="Tocá para girar la carta">
+          <div class="card-3d" id="card-3d">
+            <!-- Card Back (closed) -->
+            <div class="card-face card-back">
+              <div class="card-corner top-left" id="back-scenario-tag">CITA</div>
+              <div class="card-corner top-right" id="back-level-tag">TRANQUI</div>
+              <div class="card-back-center">
+                <img src="./assets/logo-merakia-emblem.png" alt="Merak.IA" class="card-back-logo" />
+                <p class="card-tap-hint">Tocá para revelar</p>
+              </div>
+              <div class="card-corner bottom-left">MERAK.IA</div>
+              <div class="card-corner bottom-right">FKDEV</div>
+            </div>
+
+            <!-- Card Front (revealed) -->
+            <div class="card-face card-front">
+              <div class="card-front-top">
+                <span class="card-type-pill" id="front-type-pill">Pregunta</span>
+                <div class="card-front-actions">
+                  <button class="card-mini-btn" id="btn-card-fav" type="button" title="Guardar en favoritas" aria-label="Guardar en favoritas">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                  </button>
+                  <button class="card-mini-btn" id="btn-card-share" type="button" title="Compartir carta" aria-label="Compartir carta">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="card-front-body">
+                <p class="card-text" id="front-text"></p>
+                <p class="card-hint" id="front-hint" hidden></p>
+              </div>
+
+              <div class="card-front-footer">
+                <span class="card-footer-meta" id="front-meta">Primera cita · Tranqui</span>
+                <span class="card-footer-brand">MERAK.IA</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="swipe-hint">Deslizá ← → o tocá los botones</p>
+      </section>
+
+      <!-- Action Bar -->
+      <nav class="action-bar" aria-label="Controles de juego">
+        <button class="btn-secondary" id="btn-prev" type="button" aria-label="Carta anterior">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button class="btn-secondary" id="btn-shuffle" type="button" title="Mezclar mazo" aria-label="Mezclar mazo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+        </button>
+        <button class="btn-primary btn-next" id="btn-next" type="button">
+          <span id="btn-next-label">Revelar carta</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+      </nav>
+    </main>
+
+    <!-- Footer Branding -->
+    <footer class="app-footer">
+      <img src="./assets/logo-aui.png" alt="AUI 4.0" class="footer-logo-aui" />
+      <span class="footer-text">Autopista de la Información 4.0 · Merak.IA (Powered by FKDev)</span>
+    </footer>
+  </div>
+
+  <!-- MODALS -->
+  <!-- Players Modal -->
+  <div class="modal-backdrop" id="modal-players" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-players-title">
+      <div class="modal-header">
+        <h2 id="modal-players-title">Jugadores y turnos</h2>
+        <button class="icon-btn modal-close" data-close="modal-players" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <p class="modal-desc">Agregá los nombres si querés que el mazo indique a quién le toca responder cada carta.</p>
+      <form class="player-form" id="player-form">
+        <input type="text" id="player-input" placeholder="Ej: Sofi, Lucas, Martín..." maxlength="24" autocomplete="off" />
+        <button class="btn-primary btn-sm" type="submit">Sumar</button>
+      </form>
+      <ul class="player-list" id="player-list"></ul>
+      <div class="modal-footer-actions">
+        <button class="text-btn danger" id="btn-clear-players" type="button">Quitar todos</button>
+        <button class="btn-primary btn-sm" data-close="modal-players" type="button">Listo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Favorites Modal -->
+  <div class="modal-backdrop" id="modal-favorites" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-fav-title">
+      <div class="modal-header">
+        <h2 id="modal-fav-title">Cartas favoritas</h2>
+        <button class="icon-btn modal-close" data-close="modal-favorites" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <div class="fav-list" id="fav-list"></div>
+    </div>
+  </div>
+
+  <!-- Custom Card Modal -->
+  <div class="modal-backdrop" id="modal-custom" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-custom-title">
+      <div class="modal-header">
+        <h2 id="modal-custom-title">Agregar carta propia</h2>
+        <button class="icon-btn modal-close" data-close="modal-custom" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <p class="modal-desc">Se guarda solo en tu celular para personalizar la juntada.</p>
+      <form class="custom-form" id="custom-form">
+        <div class="form-row">
+          <label for="custom-scenario">Escenario</label>
+          <select id="custom-scenario">
+            <option value="cita">Primera cita</option>
+            <option value="amigos">Cena con amigos</option>
+            <option value="companeros">Compañeros</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="custom-level">Nivel</label>
+          <select id="custom-level">
+            <option value="tranqui">Tranqui</option>
+            <option value="subido">Subido de tono</option>
+            <option value="hot">Hot</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="custom-type">Tipo</label>
+          <select id="custom-type">
+            <option value="pregunta">Pregunta</option>
+            <option value="reto">Reto</option>
+            <option value="dinamica">Dinámica</option>
+            <option value="sin_filtro">Sin filtro</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="custom-text">Texto de la carta</label>
+          <textarea id="custom-text" rows="3" maxlength="220" placeholder="Escribí la pregunta o el reto..." required></textarea>
+        </div>
+        <button class="btn-primary btn-full" type="submit">Guardar carta</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Install on iPhone Modal -->
+  <div class="modal-backdrop" id="modal-install" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-install-title">
+      <div class="modal-header">
+        <h2 id="modal-install-title">Abrir en tu iPhone como app</h2>
+        <button class="icon-btn modal-close" data-close="modal-install" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <ol class="install-steps">
+        <li>Subí esta carpeta a un repositorio de <strong>GitHub</strong> y activá <strong>GitHub Pages</strong>.</li>
+        <li>Abrí el link <code>https://tu-usuario.github.io/tu-repo/</code> en <strong>Safari</strong> desde el iPhone.</li>
+        <li>Tocá el ícono <strong>Compartir</strong> (cuadrado con flecha hacia arriba).</li>
+        <li>Elegí <strong>“Agregar a pantalla de inicio”</strong> y confirmá.</li>
+        <li>¡Listo! Se abre en pantalla completa con el logo de <strong>Merak.IA</strong> y funciona incluso sin internet.</li>
+      </ol>
+      <div class="modal-footer-actions">
+        <button class="btn-primary btn-sm" data-close="modal-install" type="button">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./cards.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
