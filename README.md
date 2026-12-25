@@ -27,11 +27,11 @@ Juego de cartas digital con estética **Merak.IA**, diseñado para usar desde el
 7. En 1 minuto vas a tener tu link activo:
    `https://<tu-usuario>.github.io/merakia-cartas/`
 
-### Cómo agregarlo al iPhone como App
-1. Abrí ese link en **Safari** en tu iPhone.
-2. Tocá el botón **Compartir** (cuadrado con flecha hacia arriba).
-3. Tocá **“Agregar a pantalla de inicio”**.
-4. Confirmá **Agregar**. Listo: queda con el logo circular de **Merak.IA**, pantalla completa y funciona **sin internet**.
+### Cómo instalarlo en tu celular como App
+- **iPhone (Safari):** abrí el link, tocá **Compartir → Agregar a pantalla de inicio**.
+- **Android (Chrome):** abrí el link, tocá **⋮ → Instalar app** (o **Agregar a pantalla principal**).
+
+Queda con el logo circular de **Merak.IA**, en pantalla completa y funciona **sin internet**.
 
 ---
 Merak.IA · Powered by FKDev
