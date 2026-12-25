@@ -34,4 +34,4 @@ Juego de cartas digital con estética **Merak.IA**, diseñado para usar desde el
 4. Confirmá **Agregar**. Listo: queda con el logo circular de **Merak.IA**, pantalla completa y funciona **sin internet**.
 
 ---
-Autopista de la Información 4.0 · Merak.IA (Powered by FKDev)
+Merak.IA · Powered by FKDev

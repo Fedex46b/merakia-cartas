@@ -904,13 +904,6 @@ html, body {
   text-align: center;
 }
 
-.footer-logo-aui {
-  height: 15px;
-  width: auto;
-  filter: brightness(0) invert(1);
-  opacity: 0.55;
-}
-
 /* Modals */
 .modal-backdrop {
   position: fixed;

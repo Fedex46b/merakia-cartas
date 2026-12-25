@@ -1,4 +1,4 @@
-const CACHE_NAME = 'merakia-cartas-v1';
+const CACHE_NAME = 'merakia-cartas-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -6,8 +6,7 @@ const ASSETS = [
   './cards.js',
   './app.js',
   './manifest.json',
-  './assets/logo-merakia-emblem.png',
-  './assets/logo-aui.png'
+  './assets/logo-merakia-emblem.png'
 ];
 
 self.addEventListener('install', (event) => {
