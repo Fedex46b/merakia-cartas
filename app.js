@@ -2,6 +2,7 @@
   'use strict';
 
   const DECK = window.MERAKIA_DECK;
+  const GAMES = window.MERAKIA_GAMES;
   const STORAGE_KEYS = {
     favorites: 'merakia_cartas_favs_v1',
     players: 'merakia_cartas_players_v1',
@@ -35,6 +36,7 @@
 
   const prefs = loadJSON(STORAGE_KEYS.prefs, { scenario: 'cita', level: 'tranqui' });
   const state = {
+    view: 'hub', // 'hub' | 'charlamos-home' | 'charlamos-play' | 'party'
     scenario: prefs.scenario || 'cita',
     level: prefs.level || 'tranqui',
     filter: 'all',
@@ -45,14 +47,33 @@
     players: loadJSON(STORAGE_KEYS.players, []),
     customCards: loadJSON(STORAGE_KEYS.custom, []),
     soundOn: loadJSON(STORAGE_KEYS.sound, true),
-    audioCtx: null
+    audioCtx: null,
+    // Party games state
+    partyGame: null,
+    partyCat: 'mix',
+    partyDeck: [],
+    partyIndex: 0,
+    partyStarted: false,
+    partyScores: [0, 0],
+    activeTeam: 0,
+    partySeconds: 60,
+    partyDuration: 60,
+    partyRunning: false,
+    partyTimerId: null,
+    partyHidden: false,
+    drawColor: '#eef6f7',
+    drawOpen: false,
+    gyroOn: false,
+    gyroLock: false
   };
 
-  // DOM refs
   const el = {
     body: document.body,
+    brandSub: document.getElementById('brand-sub'),
+    screenHub: document.getElementById('screen-hub'),
     screenHome: document.getElementById('screen-home'),
     screenPlay: document.getElementById('screen-play'),
+    screenParty: document.getElementById('screen-party'),
     scenarioGrid: document.getElementById('scenario-grid'),
     homeLevelGrid: document.getElementById('home-level-grid'),
     playLevelSwitch: document.getElementById('play-level-switch'),
@@ -84,7 +105,29 @@
     playerList: document.getElementById('player-list'),
     favList: document.getElementById('fav-list'),
     customForm: document.getElementById('custom-form'),
-    toast: document.getElementById('toast')
+    toast: document.getElementById('toast'),
+    // Party DOM
+    partyTitle: document.getElementById('party-title'),
+    partyTimer: document.getElementById('party-timer'),
+    btnTimerToggle: document.getElementById('btn-timer-toggle'),
+    partyTimerBar: document.getElementById('party-timer-bar'),
+    scoreA: document.getElementById('score-a'),
+    scoreB: document.getElementById('score-b'),
+    partyScoreboard: document.getElementById('party-scoreboard'),
+    partyCats: document.getElementById('party-cats'),
+    partyCard: document.getElementById('party-card'),
+    partyCatBadge: document.getElementById('party-cat-badge'),
+    partyWord: document.getElementById('party-word'),
+    partyInstruction: document.getElementById('party-instruction'),
+    partyRoundMeta: document.getElementById('party-round-meta'),
+    btnPartyHide: document.getElementById('btn-party-hide'),
+    btnPartyGyro: document.getElementById('btn-party-gyro'),
+    btnPartyCanvasToggle: document.getElementById('btn-party-canvas-toggle'),
+    drawPadWrap: document.getElementById('draw-pad-wrap'),
+    drawCanvas: document.getElementById('draw-canvas'),
+    btnPartySkip: document.getElementById('btn-party-skip'),
+    btnPartyHit: document.getElementById('btn-party-hit'),
+    btnPartyHitLabel: document.getElementById('btn-party-hit-label')
   };
 
   let toastTimer = null;
@@ -113,16 +156,8 @@
       osc.start();
       osc.stop(state.audioCtx.currentTime + duration);
     } catch {
-      // Ignore audio errors on restricted devices
+      // Ignore audio errors
     }
-  }
-
-  function getScenario(id) {
-    return DECK.scenarios.find((s) => s.id === id) || DECK.scenarios[0];
-  }
-
-  function getLevel(id) {
-    return DECK.levels.find((l) => l.id === id) || DECK.levels[0];
   }
 
   function shuffleArray(arr) {
@@ -132,6 +167,48 @@
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
+  }
+
+  function escapeHTML(str) {
+    return String(str).replace(/[&<>"']/g, (m) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[m]));
+  }
+
+  // ===== VIEW NAVIGATION =====
+  function setView(view) {
+    if (view !== 'party') stopPartyTimer();
+    state.view = view;
+    el.screenHub.hidden = view !== 'hub';
+    el.screenHome.hidden = view !== 'charlamos-home';
+    el.screenPlay.hidden = view !== 'charlamos-play';
+    el.screenParty.hidden = view !== 'party';
+
+    if (view === 'hub') {
+      el.body.removeAttribute('data-game');
+      el.body.setAttribute('data-level', 'tranqui');
+      el.brandSub.textContent = 'Juegos';
+    } else if (view === 'charlamos-home' || view === 'charlamos-play') {
+      el.body.removeAttribute('data-game');
+      el.body.setAttribute('data-level', state.level);
+      el.brandSub.textContent = '¿Charlamos?';
+    } else if (view === 'party' && state.partyGame) {
+      el.body.setAttribute('data-game', state.partyGame);
+      el.brandSub.textContent = GAMES[state.partyGame].name;
+    }
+  }
+
+  // ===== CHARLAMOS =====
+  function getScenario(id) {
+    return DECK.scenarios.find((s) => s.id === id) || DECK.scenarios[0];
+  }
+
+  function getLevel(id) {
+    return DECK.levels.find((l) => l.id === id) || DECK.levels[0];
   }
 
   function cardId(card) {
@@ -155,7 +232,9 @@
   }
 
   function syncTheme() {
-    el.body.setAttribute('data-level', state.level);
+    if (state.view === 'charlamos-home' || state.view === 'charlamos-play') {
+      el.body.setAttribute('data-level', state.level);
+    }
     saveJSON(STORAGE_KEYS.prefs, { scenario: state.scenario, level: state.level });
   }
 
@@ -216,8 +295,7 @@
     el.backLevelTag.textContent = level.name.toUpperCase();
 
     if (state.players.length > 0) {
-      const player = state.players[state.index % state.players.length];
-      el.turnPlayerName.textContent = player;
+      el.turnPlayerName.textContent = state.players[state.index % state.players.length];
       el.turnChip.hidden = false;
     } else {
       el.turnChip.hidden = true;
@@ -261,21 +339,13 @@
       : 'Revelar carta';
   }
 
-  function startGame() {
+  function startCharlamos() {
     syncTheme();
     renderHomeSelectors();
     buildDeck();
-    el.screenHome.hidden = true;
-    el.screenPlay.hidden = false;
+    setView('charlamos-play');
     renderCard();
     playTone(580, 0.06);
-  }
-
-  function goHome() {
-    el.screenPlay.hidden = true;
-    el.screenHome.hidden = false;
-    renderHomeSelectors();
-    playTone(420, 0.05);
   }
 
   function flipCard() {
@@ -362,21 +432,289 @@
     if (!card) return;
     const scenario = getScenario(card.scenario);
     const level = getLevel(card.level);
-    const text = `“${card.text}”\n— Merak.IA · ${scenario.name} (${level.name})`;
+    const text = `“${card.text}”\n— Merak.IA Juegos · ${scenario.name} (${level.name})`;
     try {
       if (navigator.share) {
         await navigator.share({ title: 'Merak.IA · ¿Charlamos?', text });
       } else if (navigator.clipboard) {
         await navigator.clipboard.writeText(text);
         showToast('Carta copiada para compartir');
-      } else {
-        showToast('No se pudo copiar en este navegador');
       }
     } catch {
-      // User cancelled share sheet
+      // Cancelled
     }
   }
 
+  // ===== PARTY GAMES (DIBUJO / MIMICA / FRENTE) =====
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function updatePartyTimerUI() {
+    el.partyTimer.textContent = formatTime(state.partySeconds);
+    el.btnTimerToggle.classList.toggle('running', state.partyRunning);
+    el.btnTimerToggle.classList.toggle('urgent', state.partySeconds <= 10 && state.partyStarted);
+    const pct = state.partyDuration > 0 ? (state.partySeconds / state.partyDuration) * 100 : 0;
+    el.partyTimerBar.style.width = `${pct}%`;
+  }
+
+  function stopPartyTimer() {
+    if (state.partyTimerId) {
+      clearInterval(state.partyTimerId);
+      state.partyTimerId = null;
+    }
+    state.partyRunning = false;
+    updatePartyTimerUI();
+  }
+
+  function togglePartyTimer() {
+    if (state.partyRunning) {
+      stopPartyTimer();
+      playTone(400, 0.05);
+      return;
+    }
+    if (state.partySeconds <= 0) {
+      state.partySeconds = state.partyDuration;
+    }
+    state.partyRunning = true;
+    updatePartyTimerUI();
+    state.partyTimerId = setInterval(() => {
+      state.partySeconds -= 1;
+      if (state.partySeconds <= 5 && state.partySeconds > 0) {
+        playTone(880, 0.05);
+      }
+      if (state.partySeconds <= 0) {
+        state.partySeconds = 0;
+        stopPartyTimer();
+        playTone(260, 0.25, 'sawtooth');
+        showToast('¡Tiempo! Turno del otro equipo');
+        state.activeTeam = state.activeTeam === 0 ? 1 : 0;
+        renderPartyScores();
+      }
+      updatePartyTimerUI();
+    }, 1000);
+  }
+
+  function renderPartyScores() {
+    el.scoreA.textContent = String(state.partyScores[0]);
+    el.scoreB.textContent = String(state.partyScores[1]);
+    el.partyScoreboard.querySelectorAll('.score-team').forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.dataset.team) === state.activeTeam);
+    });
+  }
+
+  function buildPartyDeck() {
+    const g = GAMES[state.partyGame];
+    if (!g) return;
+    const pool = state.partyCat === 'mix'
+      ? g.items
+      : g.items.filter((i) => i.cat === state.partyCat);
+    state.partyDeck = shuffleArray(pool);
+    state.partyIndex = 0;
+  }
+
+  function openPartyGame(gameId) {
+    const g = GAMES[gameId];
+    if (!g) return;
+    state.partyGame = gameId;
+    state.partyCat = 'mix';
+    state.partyDuration = g.duration;
+    state.partySeconds = g.duration;
+    state.partyStarted = false;
+    state.partyHidden = false;
+    state.drawOpen = false;
+    stopPartyTimer();
+    buildPartyDeck();
+
+    el.partyTitle.textContent = g.name;
+    el.partyCard.classList.toggle('is-frente', gameId === 'frente');
+    el.partyCard.classList.remove('is-hidden');
+    el.btnPartyCanvasToggle.hidden = gameId !== 'dibujo';
+    el.btnPartyGyro.hidden = gameId !== 'frente';
+    el.btnPartyGyro.classList.toggle('gyro-on', state.gyroOn && gameId === 'frente');
+    el.drawPadWrap.hidden = true;
+
+    el.partyCats.innerHTML = Object.entries(g.categories).map(([key, label]) => `
+      <button class="filter-chip ${key === state.partyCat ? 'active' : ''}" data-pcat="${key}" type="button">${label}</button>
+    `).join('');
+
+    renderPartyScores();
+    renderPartyCard();
+    updatePartyTimerUI();
+    setView('party');
+    playTone(580, 0.06);
+  }
+
+  function renderPartyCard() {
+    const g = GAMES[state.partyGame];
+    if (!g) return;
+    el.partyCard.classList.toggle('is-hidden', state.partyHidden);
+
+    if (!state.partyStarted) {
+      el.partyCatBadge.textContent = g.badge;
+      el.partyWord.textContent = 'Listos para jugar';
+      el.partyInstruction.textContent =
+        state.partyGame === 'dibujo'
+          ? 'El celu te da la palabra secreta (dibujá en papel o tocá el lápiz para usar la pizarra).'
+          : state.partyGame === 'mimica'
+            ? 'Representá la palabra sin hablar ni señalar objetos. ¡60 segundos!'
+            : 'Poné el celu en la frente: tu equipo te da pistas sin decir la palabra.';
+      el.partyRoundMeta.textContent = `Equipo ${state.activeTeam === 0 ? 'A' : 'B'} · 01:00`;
+      el.btnPartyHitLabel.textContent = 'Empezar ronda';
+      return;
+    }
+
+    const item = state.partyDeck[state.partyIndex];
+    const catLabel = g.categories[item.cat] || g.badge;
+    el.partyCatBadge.textContent = catLabel;
+    el.partyWord.textContent = item.text;
+    el.partyInstruction.textContent =
+      state.partyGame === 'dibujo'
+        ? 'Dibujá en papel (tocá el ojito si querés ocultar la palabra).'
+        : state.partyGame === 'mimica'
+          ? '¡Sin hablar! Solo gestos y mímica.'
+          : (state.gyroOn
+              ? 'Incliná ↓ para ¡Acerté! · Incliná ↑ para Pasar.'
+              : 'Tocá el ícono de giroscopio o usá los botones.');
+    el.partyRoundMeta.textContent = `${state.partyIndex + 1} / ${state.partyDeck.length} · Equipo ${state.activeTeam === 0 ? 'A' : 'B'}`;
+    el.btnPartyHitLabel.textContent = '¡Acerté! +1';
+  }
+
+  function flashPartyCard(kind) {
+    const cls = kind === 'hit' ? 'flash-hit' : 'flash-skip';
+    el.partyCard.classList.add(cls);
+    setTimeout(() => el.partyCard.classList.remove(cls), 280);
+  }
+
+  function nextPartyItem(scored) {
+    if (!state.partyStarted) {
+      state.partyStarted = true;
+      state.partySeconds = state.partyDuration;
+      renderPartyCard();
+      togglePartyTimer();
+      return;
+    }
+    flashPartyCard(scored ? 'hit' : 'skip');
+    if (scored) {
+      state.partyScores[state.activeTeam] += 1;
+      renderPartyScores();
+      playTone(740, 0.08);
+    } else {
+      playTone(360, 0.06);
+    }
+    state.partyHidden = false;
+    state.partyIndex += 1;
+    if (state.partyIndex >= state.partyDeck.length) {
+      buildPartyDeck();
+      showToast('Lista mezclada de nuevo');
+    }
+    renderPartyCard();
+    if (state.drawOpen) clearCanvas();
+  }
+
+  // Gyroscope tilt control for "En la frente" (iOS 13+ compatible)
+  function handleOrientation(e) {
+    if (state.view !== 'party' || state.partyGame !== 'frente' || !state.gyroOn || !state.partyStarted || !state.partyRunning) return;
+    const beta = typeof e.beta === 'number' ? e.beta : null;
+    if (beta === null) return;
+    // Upright on forehead is around beta ~ 70-100 deg.
+    // Tilt down (face floor) => beta > 125 or < 35 depending on orientation;
+    // Using gamma for landscape or beta for portrait forehead hold:
+    if (state.gyroLock) {
+      if (beta >= 65 && beta <= 110) state.gyroLock = false;
+      return;
+    }
+    if (beta > 125) {
+      state.gyroLock = true;
+      nextPartyItem(true);
+    } else if (beta < 40) {
+      state.gyroLock = true;
+      nextPartyItem(false);
+    }
+  }
+
+  async function toggleGyro() {
+    if (state.gyroOn) {
+      state.gyroOn = false;
+      window.removeEventListener('deviceorientation', handleOrientation);
+      el.btnPartyGyro.classList.remove('gyro-on');
+      renderPartyCard();
+      showToast('Giroscopio desactivado');
+      return;
+    }
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res !== 'granted') {
+          showToast('Permiso de sensor denegado. Usá los botones.');
+          return;
+        }
+      }
+      state.gyroOn = true;
+      state.gyroLock = false;
+      window.addEventListener('deviceorientation', handleOrientation);
+      el.btnPartyGyro.classList.add('gyro-on');
+      renderPartyCard();
+      showToast('Giroscopio activo: incliná ↓ acierto / ↑ pasar');
+    } catch {
+      showToast('Tu navegador no permite giroscopio. Usá los botones.');
+    }
+  }
+
+  // Drawing Canvas (optional for Pictionary)
+  let isDrawing = false;
+  let lastX = 0;
+  let lastY = 0;
+
+  function resizeCanvas() {
+    const canvas = el.drawCanvas;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    canvas.width = rect.width;
+    canvas.height = rect.height;
+  }
+
+  function clearCanvas() {
+    const ctx = el.drawCanvas.getContext('2d');
+    if (ctx) ctx.clearRect(0, 0, el.drawCanvas.width, el.drawCanvas.height);
+  }
+
+  function getCanvasPos(e) {
+    const rect = el.drawCanvas.getBoundingClientRect();
+    const point = e.touches ? e.touches[0] : e;
+    return { x: point.clientX - rect.left, y: point.clientY - rect.top };
+  }
+
+  function startDraw(e) {
+    isDrawing = true;
+    const p = getCanvasPos(e);
+    lastX = p.x;
+    lastY = p.y;
+  }
+
+  function moveDraw(e) {
+    if (!isDrawing) return;
+    e.preventDefault();
+    const ctx = el.drawCanvas.getContext('2d');
+    if (!ctx) return;
+    const p = getCanvasPos(e);
+    ctx.strokeStyle = state.drawColor;
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(lastX, lastY);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    lastX = p.x;
+    lastY = p.y;
+  }
+
+  function endDraw() { isDrawing = false; }
+
+  // ===== MODALS =====
   function renderPlayers() {
     if (state.players.length === 0) {
       el.playerList.innerHTML = `<li class="fav-empty" style="width:100%;padding:8px 0;">Sin jugadores cargados (modo libre).</li>`;
@@ -392,7 +730,7 @@
 
   function renderFavoritesModal() {
     if (state.favorites.length === 0) {
-      el.favList.innerHTML = `<p class="fav-empty">Todavía no guardaste ninguna carta. Tocá el corazón en una carta para tenerla a mano.</p>`;
+      el.favList.innerHTML = `<p class="fav-empty">Todavía no guardaste ninguna carta. Tocá el corazón en ¿Charlamos? para tenerla a mano.</p>`;
       return;
     }
     el.favList.innerHTML = state.favorites.map((c, i) => {
@@ -408,16 +746,6 @@
         </div>
       `;
     }).join('');
-  }
-
-  function escapeHTML(str) {
-    return String(str).replace(/[&<>"']/g, (m) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;'
-    }[m]));
   }
 
   function openModal(id) {
@@ -437,7 +765,7 @@
     if (modal) modal.hidden = true;
   }
 
-  // Subtle geometric mesh background (inspired by Merak.IA logo)
+  // ===== MESH BACKGROUND =====
   function initMeshCanvas() {
     const canvas = document.getElementById('bg-mesh');
     if (!canvas) return;
@@ -457,28 +785,33 @@
       }));
     }
 
-    function draw() {
-      ctx.clearRect(0, 0, w, h);
-      const levelColor = state.level === 'hot'
+    function getRGB() {
+      if (state.view === 'party') {
+        if (state.partyGame === 'dibujo') return '56, 189, 248';
+        if (state.partyGame === 'mimica') return '167, 139, 250';
+        if (state.partyGame === 'frente') return '52, 211, 153';
+      }
+      return state.level === 'hot'
         ? '244, 63, 94'
         : state.level === 'subido'
           ? '245, 158, 11'
           : '91, 182, 190';
+    }
 
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      const color = getRGB();
       for (let i = 0; i < pts.length; i++) {
         const a = pts[i];
         a.x += a.vx;
         a.y += a.vy;
         if (a.x < 0 || a.x > w) a.vx *= -1;
         if (a.y < 0 || a.y > h) a.vy *= -1;
-
         for (let j = i + 1; j < pts.length; j++) {
           const b = pts[j];
-          const dx = a.x - b.x;
-          const dy = a.y - b.y;
-          const dist = Math.hypot(dx, dy);
+          const dist = Math.hypot(a.x - b.x, a.y - b.y);
           if (dist < 150) {
-            ctx.strokeStyle = `rgba(${levelColor}, ${(1 - dist / 150) * 0.22})`;
+            ctx.strokeStyle = `rgba(${color}, ${(1 - dist / 150) * 0.22})`;
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
@@ -486,7 +819,7 @@
             ctx.stroke();
           }
         }
-        ctx.fillStyle = `rgba(${levelColor}, 0.35)`;
+        ctx.fillStyle = `rgba(${color}, 0.35)`;
         ctx.beginPath();
         ctx.arc(a.x, a.y, 1.7, 0, Math.PI * 2);
         ctx.fill();
@@ -499,7 +832,32 @@
     window.addEventListener('resize', resize);
   }
 
-  // Event bindings
+  // ===== EVENTS =====
+  document.querySelectorAll('[data-open-game]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const game = btn.dataset.openGame;
+      if (game === 'charlamos') {
+        renderHomeSelectors();
+        setView('charlamos-home');
+        playTone(540, 0.05);
+      } else {
+        openPartyGame(game);
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-go-hub]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setView('hub');
+      playTone(420, 0.05);
+    });
+  });
+
+  document.getElementById('btn-home').addEventListener('click', () => {
+    setView('hub');
+    playTone(420, 0.05);
+  });
+
   el.scenarioGrid.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-scenario]');
     if (!btn) return;
@@ -540,9 +898,13 @@
     playTone(490, 0.04);
   });
 
-  document.getElementById('btn-start').addEventListener('click', startGame);
-  document.getElementById('btn-back-home').addEventListener('click', goHome);
-  document.getElementById('btn-home').addEventListener('click', goHome);
+  document.getElementById('btn-start').addEventListener('click', startCharlamos);
+  document.getElementById('btn-back-home').addEventListener('click', () => {
+    setView('charlamos-home');
+    renderHomeSelectors();
+    playTone(420, 0.05);
+  });
+
   document.getElementById('btn-favorites').addEventListener('click', () => openModal('modal-favorites'));
   document.getElementById('btn-players').addEventListener('click', () => openModal('modal-players'));
   document.getElementById('btn-custom-open').addEventListener('click', () => openModal('modal-custom'));
@@ -560,22 +922,82 @@
     if (e.target.closest('.card-mini-btn')) return;
     flipCard();
   });
-
-  el.btnCardFav.addEventListener('click', (e) => {
-    e.stopPropagation();
-    toggleFavoriteCurrent();
-  });
-
-  el.btnCardShare.addEventListener('click', (e) => {
-    e.stopPropagation();
-    shareCurrentCard();
-  });
-
+  el.btnCardFav.addEventListener('click', (e) => { e.stopPropagation(); toggleFavoriteCurrent(); });
+  el.btnCardShare.addEventListener('click', (e) => { e.stopPropagation(); shareCurrentCard(); });
   el.btnPrev.addEventListener('click', prevCard);
   el.btnShuffle.addEventListener('click', shuffleDeck);
   el.btnNext.addEventListener('click', nextCard);
 
-  // Touch swipe support (great for iPhone)
+  // Party events
+  el.btnTimerToggle.addEventListener('click', togglePartyTimer);
+  el.btnPartyHit.addEventListener('click', () => nextPartyItem(true));
+  el.btnPartySkip.addEventListener('click', () => {
+    if (!state.partyStarted) {
+      nextPartyItem(false);
+      return;
+    }
+    nextPartyItem(false);
+  });
+
+  el.partyScoreboard.addEventListener('click', (e) => {
+    const teamBtn = e.target.closest('[data-team]');
+    if (!teamBtn) return;
+    state.activeTeam = Number(teamBtn.dataset.team);
+    renderPartyScores();
+    renderPartyCard();
+    playTone(500, 0.04);
+  });
+
+  document.getElementById('btn-score-reset').addEventListener('click', () => {
+    state.partyScores = [0, 0];
+    state.partySeconds = state.partyDuration;
+    stopPartyTimer();
+    renderPartyScores();
+    showToast('Puntajes en 0');
+  });
+
+  el.partyCats.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-pcat]');
+    if (!btn) return;
+    state.partyCat = btn.dataset.pcat;
+    el.partyCats.querySelectorAll('.filter-chip').forEach((c) => {
+      c.classList.toggle('active', c.dataset.pcat === state.partyCat);
+    });
+    buildPartyDeck();
+    renderPartyCard();
+    playTone(500, 0.04);
+  });
+
+  el.btnPartyHide.addEventListener('click', () => {
+    state.partyHidden = !state.partyHidden;
+    el.partyCard.classList.toggle('is-hidden', state.partyHidden);
+  });
+
+  el.btnPartyGyro.addEventListener('click', toggleGyro);
+
+  el.btnPartyCanvasToggle.addEventListener('click', () => {
+    state.drawOpen = !state.drawOpen;
+    el.drawPadWrap.hidden = !state.drawOpen;
+    if (state.drawOpen) setTimeout(resizeCanvas, 20);
+  });
+
+  document.getElementById('btn-draw-clear').addEventListener('click', clearCanvas);
+  document.querySelectorAll('.color-dot').forEach((dot) => {
+    dot.addEventListener('click', () => {
+      document.querySelectorAll('.color-dot').forEach((d) => d.classList.remove('active'));
+      dot.classList.add('active');
+      state.drawColor = dot.dataset.color;
+    });
+  });
+
+  el.drawCanvas.addEventListener('mousedown', startDraw);
+  el.drawCanvas.addEventListener('mousemove', moveDraw);
+  window.addEventListener('mouseup', endDraw);
+  el.drawCanvas.addEventListener('touchstart', startDraw, { passive: true });
+  el.drawCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+  window.addEventListener('touchend', endDraw);
+
+  // Touch swipe for ¿Charlamos?
   let touchStartX = 0;
   let touchStartY = 0;
   el.cardScene.addEventListener('touchstart', (e) => {
@@ -583,7 +1005,6 @@
     touchStartX = t.clientX;
     touchStartY = t.clientY;
   }, { passive: true });
-
   el.cardScene.addEventListener('touchend', (e) => {
     const t = e.changedTouches[0];
     const dx = t.clientX - touchStartX;
@@ -596,7 +1017,7 @@
 
   // Keyboard shortcuts
   document.addEventListener('keydown', (e) => {
-    if (el.screenPlay.hidden) return;
+    if (state.view !== 'charlamos-play') return;
     if (document.querySelector('.modal-backdrop:not([hidden])')) return;
     if (e.key === 'ArrowRight') nextCard();
     else if (e.key === 'ArrowLeft') prevCard();
@@ -610,7 +1031,7 @@
     }
   });
 
-  // Modal close handlers
+  // Modals
   document.querySelectorAll('[data-close]').forEach((btn) => {
     btn.addEventListener('click', () => closeModal(btn.dataset.close));
   });
@@ -620,17 +1041,15 @@
     });
   });
 
-  // Players form
   el.playerForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const raw = el.playerInput.value.trim();
     if (!raw) return;
-    const names = raw.split(',').map((n) => n.trim()).filter(Boolean);
-    state.players.push(...names);
+    state.players.push(...raw.split(',').map((n) => n.trim()).filter(Boolean));
     el.playerInput.value = '';
     saveJSON(STORAGE_KEYS.players, state.players);
     renderPlayers();
-    if (!el.screenPlay.hidden) renderCard();
+    if (state.view === 'charlamos-play') renderCard();
   });
 
   el.playerList.addEventListener('click', (e) => {
@@ -639,14 +1058,14 @@
     state.players.splice(Number(btn.dataset.removePlayer), 1);
     saveJSON(STORAGE_KEYS.players, state.players);
     renderPlayers();
-    if (!el.screenPlay.hidden) renderCard();
+    if (state.view === 'charlamos-play') renderCard();
   });
 
   document.getElementById('btn-clear-players').addEventListener('click', () => {
     state.players = [];
     saveJSON(STORAGE_KEYS.players, state.players);
     renderPlayers();
-    if (!el.screenPlay.hidden) renderCard();
+    if (state.view === 'charlamos-play') renderCard();
   });
 
   el.favList.addEventListener('click', (e) => {
@@ -656,10 +1075,9 @@
     saveJSON(STORAGE_KEYS.favorites, state.favorites);
     updateFavBadge();
     renderFavoritesModal();
-    if (!el.screenPlay.hidden) renderCard();
+    if (state.view === 'charlamos-play') renderCard();
   });
 
-  // Custom card form
   el.customForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const scenario = document.getElementById('custom-scenario').value;
@@ -672,13 +1090,13 @@
     document.getElementById('custom-text').value = '';
     closeModal('modal-custom');
     showToast('Carta propia guardada');
-    if (!el.screenPlay.hidden && state.scenario === scenario && state.level === level) {
+    if (state.view === 'charlamos-play' && state.scenario === scenario && state.level === level) {
       buildDeck();
       renderCard();
     }
   });
 
-  // Service worker (offline support on GitHub Pages / iPhone)
+  // Service worker
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -686,9 +1104,9 @@
   }
 
   // Init
-  syncTheme();
   updateFavBadge();
   updateSoundIcon();
   renderHomeSelectors();
   initMeshCanvas();
+  setView('hub');
 })();

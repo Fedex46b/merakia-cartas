@@ -1,9 +1,10 @@
-const CACHE_NAME = 'merakia-cartas-v3';
+const CACHE_NAME = 'merakia-cartas-v4';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './cards.js',
+  './games-data.js',
   './app.js',
   './manifest.json',
   './assets/logo-merakia-emblem.png'

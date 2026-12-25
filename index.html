@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
-  <title>Merak.IA · ¿Charlamos?</title>
-  <meta name="description" content="Juego de cartas digital Merak.IA para primeras citas, cenas con amigos y compañeros. 3 escenarios, 3 niveles: Tranqui, Subido de tono y Hot." />
+  <title>Merak.IA · Juegos</title>
+  <meta name="description" content="Centro de juegos grupales Merak.IA: ¿Charlamos?, Dígalo dibujando (Pictionary), Dígalo con mímica y En la frente." />
   <meta name="theme-color" content="#0d1519" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Merak.IA" />
+  <meta name="apple-mobile-web-app-title" content="Merak.IA Juegos" />
   <link rel="apple-touch-icon" href="./assets/logo-merakia-emblem.png" />
   <link rel="icon" type="image/png" href="./assets/logo-merakia-emblem.png" />
   <link rel="manifest" href="./manifest.json" />
@@ -22,13 +22,13 @@
   <div class="app-shell">
     <!-- Top Header -->
     <header class="topbar">
-      <button class="brand" id="btn-home" type="button" aria-label="Volver al inicio">
+      <button class="brand" id="btn-home" type="button" aria-label="Volver a Merak.IA Juegos">
         <span class="brand-emblem-wrap">
           <img src="./assets/logo-merakia-emblem.png" alt="Merak.IA" class="brand-emblem" />
         </span>
         <span class="brand-text">
           <span class="brand-name">MERAK.IA</span>
-          <span class="brand-sub">¿Charlamos?</span>
+          <span class="brand-sub" id="brand-sub">Juegos</span>
         </span>
       </button>
 
@@ -47,16 +47,101 @@
       </div>
     </header>
 
-    <!-- HOME SCREEN -->
-    <main id="screen-home" class="screen screen-home active">
+    <!-- HUB SCREEN (MERAK.IA JUEGOS) -->
+    <main id="screen-hub" class="screen screen-hub">
       <section class="hero">
+        <div class="hero-pill">
+          <span class="pulse-dot"></span>
+          <span>4 juegos · 350+ cartas y desafíos</span>
+        </div>
+        <h1>Elegí cómo se juega hoy.</h1>
+        <p class="hero-desc">
+          Centro de juegos para citas, cenas con amigos o juntadas. Todo en el celular y listo sin internet.
+        </p>
+      </section>
+
+      <section class="hub-grid" aria-label="Catálogo de juegos">
+        <button class="hub-card" data-open-game="charlamos" type="button">
+          <span class="hub-icon hub-icon-teal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </span>
+          <span class="hub-card-body">
+            <span class="hub-card-top">
+              <span class="hub-card-title">¿Charlamos?</span>
+              <span class="hub-badge hub-badge-teal">162 cartas</span>
+            </span>
+            <span class="hub-card-desc">3 escenarios y 3 niveles: Tranqui, Subido de tono y Hot.</span>
+          </span>
+          <svg class="hub-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <button class="hub-card" data-open-game="dibujo" type="button">
+          <span class="hub-icon hub-icon-sky">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>
+          </span>
+          <span class="hub-card-body">
+            <span class="hub-card-top">
+              <span class="hub-card-title">Dígalo dibujando</span>
+              <span class="hub-badge hub-badge-sky">Pictionary</span>
+            </span>
+            <span class="hub-card-desc">Tarjetas, temporizador, equipos y pizarra integrada en pantalla.</span>
+          </span>
+          <svg class="hub-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <button class="hub-card" data-open-game="mimica" type="button">
+          <span class="hub-icon hub-icon-violet">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+          </span>
+          <span class="hub-card-body">
+            <span class="hub-card-top">
+              <span class="hub-card-title">Dígalo con mímica</span>
+              <span class="hub-badge hub-badge-violet">Sin hablar</span>
+            </span>
+            <span class="hub-card-desc">Acciones, profesiones, animales y pelis con reloj de 60 segundos.</span>
+          </span>
+          <svg class="hub-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+
+        <button class="hub-card" data-open-game="frente" type="button">
+          <span class="hub-icon hub-icon-emerald">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3"/><line x1="7" y1="9" x2="7.01" y2="9"/><line x1="17" y1="15" x2="17.01" y2="15"/></svg>
+          </span>
+          <span class="hub-card-body">
+            <span class="hub-card-top">
+              <span class="hub-card-title">En la frente</span>
+              <span class="hub-badge hub-badge-emerald">Adiviná</span>
+            </span>
+            <span class="hub-card-desc">Poné el celu en la frente: tu grupo te da pistas sin decir el nombre.</span>
+          </span>
+          <svg class="hub-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </section>
+
+      <div class="home-cta-wrap">
+        <div class="home-secondary-actions">
+          <button class="text-btn" id="btn-install-open" type="button">Instalar en celular</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- CHARLAMOS: HOME SCREEN -->
+    <main id="screen-home" class="screen screen-home" hidden>
+      <div class="subscreen-top">
+        <button class="pill-back" data-go-hub type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>Juegos</span>
+        </button>
+      </div>
+
+      <section class="hero hero-compact">
         <div class="hero-pill">
           <span class="pulse-dot"></span>
           <span>162 cartas · 3 escenarios · 3 niveles</span>
         </div>
-        <h1>Encendé la charla en cualquier mesa.</h1>
+        <h1>¿Charlamos?</h1>
         <p class="hero-desc">
-          Elegí el clima de la noche, regulá la intensidad y tocá la carta. Diseñado para jugar directo desde el celular.
+          Elegí el clima de la noche, regulá la intensidad y tocá la carta.
         </p>
       </section>
 
@@ -81,15 +166,12 @@
         </button>
         <div class="home-secondary-actions">
           <button class="text-btn" id="btn-custom-open" type="button">+ Agregar carta propia</button>
-          <span class="dot-sep">·</span>
-          <button class="text-btn" id="btn-install-open" type="button">Instalar en celular</button>
         </div>
       </div>
     </main>
 
-    <!-- PLAY SCREEN -->
+    <!-- CHARLAMOS: PLAY SCREEN -->
     <main id="screen-play" class="screen screen-play" hidden>
-      <!-- Scenario & Level quick switcher -->
       <div class="play-controls">
         <div class="play-meta-row">
           <button class="pill-back" id="btn-back-home" type="button">
@@ -119,11 +201,9 @@
         </div>
       </div>
 
-      <!-- Card Stage -->
       <section class="card-stage" id="card-stage">
         <div class="card-scene" id="card-scene" tabindex="0" role="button" aria-label="Tocá para girar la carta">
           <div class="card-3d" id="card-3d">
-            <!-- Card Back (closed) -->
             <div class="card-face card-back">
               <div class="card-corner top-left" id="back-scenario-tag">CITA</div>
               <div class="card-corner top-right" id="back-level-tag">TRANQUI</div>
@@ -135,7 +215,6 @@
               <div class="card-corner bottom-right">FKDEV</div>
             </div>
 
-            <!-- Card Front (revealed) -->
             <div class="card-face card-front">
               <div class="card-front-top">
                 <span class="card-type-pill" id="front-type-pill">Pregunta</span>
@@ -164,7 +243,6 @@
         <p class="swipe-hint">Deslizá ← → o tocá los botones</p>
       </section>
 
-      <!-- Action Bar -->
       <nav class="action-bar" aria-label="Controles de juego">
         <button class="btn-secondary" id="btn-prev" type="button" aria-label="Carta anterior">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -179,6 +257,101 @@
       </nav>
     </main>
 
+    <!-- PARTY GAMES SCREEN (DIBUJO / MIMICA / FRENTE) -->
+    <main id="screen-party" class="screen screen-party" hidden>
+      <div class="play-controls">
+        <div class="play-meta-row">
+          <button class="pill-back" data-go-hub type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <span id="party-title">Dígalo dibujando</span>
+          </button>
+
+          <button class="timer-pill" id="btn-timer-toggle" type="button" title="Iniciar o pausar reloj">
+            <span class="timer-dot"></span>
+            <span id="party-timer">01:00</span>
+          </button>
+        </div>
+
+        <!-- Scoreboard -->
+        <div class="scoreboard" id="party-scoreboard">
+          <button class="score-team active" data-team="0" type="button">
+            <span class="score-label">Equipo A</span>
+            <strong class="score-value" id="score-a">0</strong>
+          </button>
+          <button class="score-reset" id="btn-score-reset" type="button" title="Reiniciar puntajes" aria-label="Reiniciar puntajes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          </button>
+          <button class="score-team" data-team="1" type="button">
+            <span class="score-label">Equipo B</span>
+            <strong class="score-value" id="score-b">0</strong>
+          </button>
+        </div>
+
+        <!-- Category chips -->
+        <div class="type-filters" id="party-cats" role="group" aria-label="Categoría">
+          <!-- Rendered by app.js -->
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="party-timer-bar"></div>
+        </div>
+      </div>
+
+      <!-- Prompt Card -->
+      <section class="party-stage" id="party-stage">
+        <div class="party-card" id="party-card">
+          <div class="party-card-top">
+            <span class="card-type-pill" id="party-cat-badge">Categoría</span>
+            <div class="party-card-tools">
+              <button class="card-mini-btn" id="btn-party-hide" type="button" title="Ocultar / mostrar palabra" aria-label="Ocultar o mostrar palabra">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+              <button class="card-mini-btn" id="btn-party-gyro" type="button" title="Activar giroscopio (inclinar celular)" aria-label="Activar giroscopio" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/><path d="M18 2v4h4"/></svg>
+              </button>
+              <button class="card-mini-btn" id="btn-party-canvas-toggle" type="button" title="Abrir pizarra de dibujo" aria-label="Abrir pizarra de dibujo" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="party-card-body">
+            <p class="party-word" id="party-word">Tocá “Empezar ronda”</p>
+            <p class="party-instruction" id="party-instruction"></p>
+          </div>
+
+          <!-- Optional Drawing Pad (Pictionary) -->
+          <div class="draw-pad-wrap" id="draw-pad-wrap" hidden>
+            <canvas id="draw-canvas" class="draw-canvas"></canvas>
+            <div class="draw-tools">
+              <button class="color-dot active" data-color="#eef6f7" style="background:#eef6f7" type="button" aria-label="Blanco"></button>
+              <button class="color-dot" data-color="#38bdf8" style="background:#38bdf8" type="button" aria-label="Celeste"></button>
+              <button class="color-dot" data-color="#f59e0b" style="background:#f59e0b" type="button" aria-label="Amarillo"></button>
+              <button class="color-dot" data-color="#f43f5e" style="background:#f43f5e" type="button" aria-label="Rojo"></button>
+              <button class="text-btn draw-clear" id="btn-draw-clear" type="button">Borrar</button>
+            </div>
+          </div>
+
+          <div class="card-front-footer">
+            <span class="card-footer-meta" id="party-round-meta">Ronda lista</span>
+            <span class="card-footer-brand">MERAK.IA</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Party Actions -->
+      <nav class="party-actions" aria-label="Acciones de ronda">
+        <button class="btn-party-skip" id="btn-party-skip" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <span>Pasar</span>
+        </button>
+        <button class="btn-primary btn-party-hit" id="btn-party-hit" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span id="btn-party-hit-label">¡Acerté! +1</span>
+        </button>
+      </nav>
+    </main>
+
     <!-- Footer Branding -->
     <footer class="app-footer">
       <span class="footer-text">Merak.IA · Powered by FKDev</span>
@@ -186,14 +359,13 @@
   </div>
 
   <!-- MODALS -->
-  <!-- Players Modal -->
   <div class="modal-backdrop" id="modal-players" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-players-title">
       <div class="modal-header">
         <h2 id="modal-players-title">Jugadores y turnos</h2>
         <button class="icon-btn modal-close" data-close="modal-players" type="button" aria-label="Cerrar">×</button>
       </div>
-      <p class="modal-desc">Agregá los nombres si querés que el mazo indique a quién le toca responder cada carta.</p>
+      <p class="modal-desc">Agregá los nombres si querés que <strong>¿Charlamos?</strong> indique a quién le toca responder cada carta.</p>
       <form class="player-form" id="player-form">
         <input type="text" id="player-input" placeholder="Ej: Sofi, Lucas, Martín..." maxlength="24" autocomplete="off" />
         <button class="btn-primary btn-sm" type="submit">Sumar</button>
@@ -206,7 +378,6 @@
     </div>
   </div>
 
-  <!-- Favorites Modal -->
   <div class="modal-backdrop" id="modal-favorites" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-fav-title">
       <div class="modal-header">
@@ -217,7 +388,6 @@
     </div>
   </div>
 
-  <!-- Custom Card Modal -->
   <div class="modal-backdrop" id="modal-custom" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-custom-title">
       <div class="modal-header">
@@ -260,7 +430,6 @@
     </div>
   </div>
 
-  <!-- Install on Phone Modal -->
   <div class="modal-backdrop" id="modal-install" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-install-title">
       <div class="modal-header">
@@ -278,10 +447,10 @@
     </div>
   </div>
 
-  <!-- Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="./cards.js"></script>
+  <script src="./games-data.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

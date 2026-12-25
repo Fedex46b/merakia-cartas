@@ -1,7 +1,7 @@
 {
-  "name": "Merak.IA · ¿Charlamos?",
-  "short_name": "Merak.IA",
-  "description": "Juego de cartas digital para citas, cenas con amigos y compañeros. 3 niveles: Tranqui, Subido de tono y Hot.",
+  "name": "Merak.IA · Juegos",
+  "short_name": "Merak.IA Juegos",
+  "description": "Centro de juegos grupales Merak.IA: ¿Charlamos?, Dígalo dibujando, Dígalo con mímica y En la frente.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
